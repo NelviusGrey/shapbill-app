@@ -20,50 +20,60 @@ class StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GlassCard(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       borderRadius: 22,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxHeight < 122;
+          final iconSize = compact ? 34.0 : 42.0;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  gradient: LinearGradient(colors: highlight),
-                ),
-                child: Icon(icon, color: Colors.white, size: 22),
+              Row(
+                children: [
+                  Container(
+                    width: iconSize,
+                    height: iconSize,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(compact ? 12 : 14),
+                      gradient: LinearGradient(colors: highlight),
+                    ),
+                    child: Icon(icon,
+                        color: Colors.white, size: compact ? 18 : 22),
+                  ),
+                  const Spacer(),
+                  Icon(Icons.north_east_rounded,
+                      color: highlight.first, size: compact ? 16 : 18),
+                ],
               ),
-              const Spacer(),
-              Icon(Icons.north_east_rounded, color: highlight.first, size: 18),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.muted,
-                  fontWeight: FontWeight.w700,
+              SizedBox(height: compact ? 8 : 12),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: compact ? 1 : 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.muted,
+                        fontWeight: FontWeight.w700,
+                      ),
                 ),
-          ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              maxLines: 1,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w900),
-            ),
-          ),
-        ],
+              ),
+              SizedBox(height: compact ? 2 : 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w900),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

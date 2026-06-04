@@ -17,6 +17,7 @@ import '../../data/models/bill_line_item.dart';
 import '../../data/models/ai_document_draft.dart';
 import '../../data/models/custom_field.dart';
 import '../../data/models/editor_preset.dart';
+import '../../data/models/placed_element.dart';
 import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/document_preview_card.dart';
 import '../../shared/widgets/glass_card.dart';
@@ -46,6 +47,16 @@ class DocumentEditorScreen extends ConsumerStatefulWidget {
 
 class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
   static const _uuid = Uuid();
+  static const _stampLabels = [
+    'PAID',
+    'PENDING',
+    'RECEIVED',
+    'APPROVED',
+    'OVERDUE',
+    'DRAFT',
+    'CANCELLED',
+    'THANK YOU',
+  ];
 
   final _formKey = GlobalKey<FormState>();
   final _screenshotController = ScreenshotController();
@@ -75,6 +86,7 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
   late PaymentStatus _paymentStatus;
   late List<BillLineItem> _items;
   late List<CustomField> _customFields;
+  late List<PlacedElement> _elements;
   bool _busy = false;
 
   @override
@@ -147,6 +159,7 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
           existing?.additionalTax ?? _defaultTaxAmount(profile.defaultTaxRate)),
     );
     _customFields = [...?existing?.customFields];
+    _elements = [...?existing?.elements];
   }
 
   @override
@@ -183,11 +196,14 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
     final preset = settings.activePreset;
     const themeOptions = [
       {'name': 'Emerald Glass', 'accent': '#0F9B6F', 'background': '#F9FBFA'},
-      {'name': 'Luxury Gold', 'accent': '#B9893F', 'background': '#FBF3E2'},
-      {'name': 'Ocean Slate', 'accent': '#0E7490', 'background': '#EAF6FB'},
-      {'name': 'Sunset Coral', 'accent': '#D97706', 'background': '#FFF5E8'},
+      {'name': 'Noir Mint', 'accent': '#062F24', 'background': '#F1FFF8'},
+      {'name': 'Royal Indigo', 'accent': '#4338CA', 'background': '#F1F2FF'},
+      {'name': 'Solar Gold', 'accent': '#B7791F', 'background': '#FFF7E6'},
+      {'name': 'Lagos Neon', 'accent': '#00A86B', 'background': '#E8FFF4'},
+      {'name': 'Coral Glass', 'accent': '#E11D48', 'background': '#FFF1F4'},
+      {'name': 'Tech Slate', 'accent': '#334155', 'background': '#F3F7FA'},
+      {'name': 'Paper Luxe', 'accent': '#5B4636', 'background': '#FFFDF7'},
       {'name': 'Midnight Mint', 'accent': '#115E59', 'background': '#EAF7F5'},
-      {'name': 'Creative Olive', 'accent': '#7B7A22', 'background': '#F9F9E9'},
     ];
 
     final currentDocument =
@@ -548,6 +564,45 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
                     onChanged: (value) =>
                         _updatePreset(preset.copyWith(watermarkScale: value)),
                   ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              GlassExpandableSection(
+                title: 'Stamps & overlays',
+                subtitle:
+                    'Add status marks for receipts, invoices, and drafts.',
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final label in _stampLabels)
+                        ActionChip(
+                          avatar: const Icon(Icons.approval_rounded, size: 18),
+                          label: Text(label),
+                          onPressed: () => _addStamp(label),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  if (_elements.isEmpty)
+                    Text(
+                      'No stamps added yet.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    )
+                  else
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final element in _elements)
+                          InputChip(
+                            avatar: const Icon(Icons.layers_rounded, size: 18),
+                            label: Text(element.label),
+                            onDeleted: () => _removeStamp(element),
+                          ),
+                      ],
+                    ),
                 ],
               ),
               const SizedBox(height: 16),
@@ -948,6 +1003,7 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
       notes: _notesController.text.trim(),
       termsAndConditions: _termsController.text.trim(),
       customFields: _customFields,
+      elements: _elements,
       amountPaid: _parseDouble(_amountPaidController.text),
       balanceDue: _parseDouble(_balanceController.text),
       isDraft: isDraft,
@@ -984,6 +1040,36 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
 
   Future<void> _updatePreset(EditorPreset preset) async {
     await ref.read(settingsControllerProvider.notifier).setActivePreset(preset);
+  }
+
+  void _addStamp(String label) {
+    final normalized = label.toUpperCase();
+    final defaults = switch (normalized) {
+      'PAID' => (x: 0.58, y: 0.58, scale: 1.12),
+      'PENDING' => (x: 0.56, y: 0.52, scale: 1.04),
+      'RECEIVED' => (x: 0.52, y: 0.62, scale: 1.0),
+      'APPROVED' => (x: 0.56, y: 0.58, scale: 1.0),
+      'OVERDUE' => (x: 0.54, y: 0.5, scale: 1.04),
+      'DRAFT' => (x: 0.58, y: 0.2, scale: 0.92),
+      'CANCELLED' => (x: 0.5, y: 0.5, scale: 1.0),
+      'THANK YOU' => (x: 0.57, y: 0.74, scale: 0.92),
+      _ => (x: 0.55, y: 0.58, scale: 1.0),
+    };
+    setState(() {
+      _elements.add(
+        PlacedElement(
+          id: _uuid.v4(),
+          label: label,
+          x: defaults.x,
+          y: defaults.y,
+          scale: defaults.scale,
+        ),
+      );
+    });
+  }
+
+  void _removeStamp(PlacedElement element) {
+    setState(() => _elements.removeWhere((item) => item.id == element.id));
   }
 
   Future<void> _pickAndStoreBrandAsset({

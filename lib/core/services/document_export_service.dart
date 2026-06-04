@@ -14,6 +14,7 @@ import '../../core/utils/formatters.dart';
 import '../../data/models/bill_document.dart';
 import '../../data/models/document_template.dart';
 import '../../data/models/editor_preset.dart';
+import '../../data/models/placed_element.dart';
 import '../../data/models/user_profile.dart';
 
 class DocumentExportService {
@@ -48,6 +49,9 @@ class DocumentExportService {
             }
             return _buildWatermarkLayer(watermarkBytes, preset);
           },
+          buildForeground: document.elements.isEmpty
+              ? null
+              : (context) => _buildElementLayer(document.elements),
         ),
         build: (context) => [
           _buildHeader(document, profile, accent, secondary, logoBytes),
@@ -281,6 +285,105 @@ class DocumentExportService {
             },
           ),
       },
+    );
+  }
+
+  pw.Widget _buildElementLayer(List<PlacedElement> elements) {
+    return pw.FullPage(
+      ignoreMargins: false,
+      child: pw.LayoutBuilder(
+        builder: (context, constraints) {
+          final availableWidth =
+              constraints != null && constraints.maxWidth.isFinite
+                  ? constraints.maxWidth
+                  : 540.0;
+          final availableHeight =
+              constraints != null && constraints.maxHeight.isFinite
+                  ? constraints.maxHeight
+                  : 760.0;
+
+          return pw.Stack(
+            fit: pw.StackFit.expand,
+            children: [
+              for (final element in elements)
+                pw.Positioned(
+                  left: _overlayPosition(element.x, availableWidth, 140),
+                  top: _overlayPosition(element.y, availableHeight, 52),
+                  child: _buildPdfStamp(element),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  pw.Widget _buildPdfStamp(PlacedElement element) {
+    final style = _pdfStampStyle(element.label);
+    final scale = element.scale.clamp(0.75, 1.35).toDouble();
+    return pw.Transform.rotate(
+      angle: -0.14,
+      child: pw.Opacity(
+        opacity: style.opacity,
+        child: pw.Container(
+          padding: pw.EdgeInsets.symmetric(
+            horizontal: 14 * scale,
+            vertical: 6 * scale,
+          ),
+          decoration: pw.BoxDecoration(
+            color: PdfColors.white,
+            border: pw.Border.all(color: style.border, width: 2.2),
+            borderRadius: pw.BorderRadius.circular(6),
+          ),
+          child: pw.Text(
+            element.label.toUpperCase(),
+            style: pw.TextStyle(
+              color: style.text,
+              fontSize: 18 * scale,
+              fontWeight: pw.FontWeight.bold,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  double _overlayPosition(double value, double max, double guard) {
+    final raw = value >= 0 && value <= 1 ? value * max : value;
+    return raw.clamp(8.0, math.max(8.0, max - guard)).toDouble();
+  }
+
+  ({PdfColor text, PdfColor border, double opacity}) _pdfStampStyle(
+      String label) {
+    final normalized = label.toUpperCase();
+    if (normalized.contains('PAID') ||
+        normalized.contains('RECEIVED') ||
+        normalized.contains('APPROVED') ||
+        normalized.contains('THANK')) {
+      return (
+        text: const PdfColor.fromInt(0xFF067647),
+        border: const PdfColor.fromInt(0xFF079455),
+        opacity: 0.86,
+      );
+    }
+    if (normalized.contains('PENDING') || normalized.contains('DRAFT')) {
+      return (
+        text: const PdfColor.fromInt(0xFF9A5B00),
+        border: const PdfColor.fromInt(0xFFD97706),
+        opacity: 0.86,
+      );
+    }
+    if (normalized.contains('OVERDUE') || normalized.contains('CANCEL')) {
+      return (
+        text: const PdfColor.fromInt(0xFFB42318),
+        border: const PdfColor.fromInt(0xFFE11D48),
+        opacity: 0.88,
+      );
+    }
+    return (
+      text: const PdfColor.fromInt(0xFF043B2E),
+      border: const PdfColor.fromInt(0xFF0F9B6F),
+      opacity: 0.84,
     );
   }
 

@@ -34,6 +34,16 @@ class DashboardScreen extends ConsumerWidget {
         ? 'your business'
         : profile.businessName.trim();
 
+    if (isWide) {
+      return _DesktopDashboard(
+        businessName: businessName,
+        currencyCode: profile.defaultCurrency,
+        totals: totals,
+        documents: documents,
+        onNavigate: onNavigate,
+      );
+    }
+
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
@@ -271,6 +281,290 @@ class DashboardScreen extends ConsumerWidget {
                 ),
               ),
       ],
+    );
+  }
+}
+
+class _DesktopDashboard extends StatelessWidget {
+  const _DesktopDashboard({
+    required this.businessName,
+    required this.currencyCode,
+    required this.totals,
+    required this.documents,
+    required this.onNavigate,
+  });
+
+  final String businessName;
+  final String currencyCode;
+  final DashboardTotals totals;
+  final List<BillDocument> documents;
+  final ValueChanged<ShellDestination> onNavigate;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 7,
+              child: GlassCard(
+                borderRadius: 30,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Desktop workspace',
+                        style: Theme.of(context).textTheme.headlineMedium),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Hello, $businessName. Build, brand, preview, stamp, save, and share from one wider canvas.',
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodyMedium
+                          ?.copyWith(color: AppColors.muted),
+                    ),
+                    const SizedBox(height: 22),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: QuickActionTile(
+                            icon: Icons.description_rounded,
+                            title: 'New invoice',
+                            subtitle: 'Full editor with live preview.',
+                            onTap: () =>
+                                onNavigate(ShellDestination.createInvoice),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: QuickActionTile(
+                            icon: Icons.receipt_long_rounded,
+                            title: 'New receipt',
+                            subtitle: 'Add paid, pending, or custom stamps.',
+                            onTap: () =>
+                                onNavigate(ShellDestination.createReceipt),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: QuickActionTile(
+                            icon: Icons.palette_rounded,
+                            title: 'Theme studio',
+                            subtitle:
+                                'Try bolder presets and watermark styles.',
+                            onTap: () =>
+                                onNavigate(ShellDestination.customization),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              flex: 4,
+              child: GlassCard(
+                borderRadius: 30,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('First run tips',
+                        style: Theme.of(context).textTheme.titleLarge),
+                    const SizedBox(height: 14),
+                    const _DesktopTip(
+                      icon: Icons.business_rounded,
+                      title: 'Set profile once',
+                      subtitle:
+                          'Add business details, logo, signature, and bank details.',
+                    ),
+                    const _DesktopTip(
+                      icon: Icons.auto_fix_high_rounded,
+                      title: 'Clean uploads',
+                      subtitle:
+                          'Use Upload + Clean for signatures and logos on white paper.',
+                    ),
+                    const _DesktopTip(
+                      icon: Icons.approval_rounded,
+                      title: 'Stamp receipts',
+                      subtitle:
+                          'Use PAID, PENDING, RECEIVED, or APPROVED marks before export.',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        GridView.count(
+          shrinkWrap: true,
+          crossAxisCount: 4,
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          childAspectRatio: 1.72,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            StatCard(
+              label: 'Monthly revenue',
+              value:
+                  formatCurrency(totals.totalValue, currencyCode: currencyCode),
+              icon: Icons.account_balance_wallet_rounded,
+            ),
+            StatCard(
+              label: 'Total invoices',
+              value: '${totals.invoiceCount}',
+              icon: Icons.description_rounded,
+              highlight: const [Color(0xFF0E7490), Color(0xFF164E63)],
+            ),
+            StatCard(
+              label: 'Total receipts',
+              value: '${totals.receiptCount}',
+              icon: Icons.receipt_long_rounded,
+              highlight: const [Color(0xFF5B8C2A), Color(0xFF2C5C16)],
+            ),
+            StatCard(
+              label: 'Unpaid invoices',
+              value: formatCurrency(totals.unpaidValue,
+                  currencyCode: currencyCode),
+              icon: Icons.warning_amber_rounded,
+              highlight: const [Color(0xFFE7A93B), Color(0xFFA16207)],
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 5,
+              child: GlassCard(
+                borderRadius: 28,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Desktop tools',
+                        style: Theme.of(context).textTheme.titleLarge),
+                    const SizedBox(height: 12),
+                    const Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _ToolPill('PDF export'),
+                        _ToolPill('Image save'),
+                        _ToolPill('Email draft'),
+                        _ToolPill('Repeated watermark'),
+                        _ToolPill('Status stamps'),
+                        _ToolPill('Exotic themes'),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              flex: 6,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SectionHeader(
+                    title: 'Recent documents',
+                    subtitle: 'Open, edit, and preview your latest work.',
+                  ),
+                  const SizedBox(height: 12),
+                  if (documents.isEmpty)
+                    const EmptyState(
+                      title: 'Nothing created yet',
+                      description:
+                          'Create an invoice or receipt and it will show up here.',
+                      icon: Icons.note_add_rounded,
+                    )
+                  else
+                    ...documents.take(4).map(
+                          (document) => Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _DocumentTile(document: document),
+                          ),
+                        ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _DesktopTip extends StatelessWidget {
+  const _DesktopTip({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              color: AppColors.deepEmerald.withValues(alpha: 0.12),
+            ),
+            child: Icon(icon, color: AppColors.deepEmerald, size: 20),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 2),
+                Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ToolPill extends StatelessWidget {
+  const _ToolPill(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        color: AppColors.deepEmerald.withValues(alpha: 0.1),
+        border: Border.all(color: AppColors.emerald.withValues(alpha: 0.25)),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppColors.deepEmerald,
+              fontWeight: FontWeight.w800,
+            ),
+      ),
     );
   }
 }

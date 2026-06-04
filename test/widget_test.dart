@@ -11,6 +11,7 @@ import 'package:shapbill/core/services/file_asset_service.dart';
 import 'package:shapbill/core/utils/formatters.dart';
 import 'package:shapbill/data/models/bill_document.dart';
 import 'package:shapbill/data/models/bill_line_item.dart';
+import 'package:shapbill/data/models/placed_element.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -37,6 +38,26 @@ void main() {
 
     expect(document.subtotal, 10000);
     expect(document.grandTotal, 10000);
+  });
+
+  test('BillDocument preserves placed stamps through JSON', () {
+    final document = BillDocument(
+      id: '1',
+      type: DocumentType.receipt,
+      documentNumber: 'RCP-0001',
+      issueDate: DateTime(2026, 5, 2),
+      createdAt: DateTime(2026, 5, 2),
+      updatedAt: DateTime(2026, 5, 2),
+      elements: const [
+        PlacedElement(id: 'stamp-1', label: 'PAID', x: 0.58, y: 0.58),
+      ],
+    );
+
+    final restored = BillDocument.fromJson(document.toJson());
+
+    expect(restored.elements, hasLength(1));
+    expect(restored.elements.first.label, 'PAID');
+    expect(restored.elements.first.x, 0.58);
   });
 
   test('Upload + Clean removes light background and preserves dark mark',

@@ -11,6 +11,7 @@ import '../../core/utils/formatters.dart';
 import '../../data/models/bill_document.dart';
 import '../../data/models/document_template.dart';
 import '../../data/models/editor_preset.dart';
+import '../../data/models/placed_element.dart';
 import '../../data/models/user_profile.dart';
 import 'glass_card.dart';
 
@@ -137,6 +138,17 @@ class DocumentPreviewCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (document.elements.isNotEmpty)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: _ElementLayer(
+                          elements: document.elements,
+                          pageWidth: compact ? 700 : 820,
+                          pageHeight: compact ? 940 : 1140,
+                          compact: compact,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -145,6 +157,133 @@ class DocumentPreviewCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ElementLayer extends StatelessWidget {
+  const _ElementLayer({
+    required this.elements,
+    required this.pageWidth,
+    required this.pageHeight,
+    required this.compact,
+  });
+
+  final List<PlacedElement> elements;
+  final double pageWidth;
+  final double pageHeight;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        for (final element in elements)
+          Positioned(
+            left: _position(element.x, pageWidth, compact ? 150 : 190),
+            top: _position(element.y, pageHeight, compact ? 56 : 70),
+            child: _DocumentStamp(
+              label: element.label,
+              scale: element.scale,
+              compact: compact,
+            ),
+          ),
+      ],
+    );
+  }
+
+  double _position(double value, double max, double guard) {
+    final raw = value >= 0 && value <= 1 ? value * max : value;
+    return raw.clamp(12.0, max - guard).toDouble();
+  }
+}
+
+class _DocumentStamp extends StatelessWidget {
+  const _DocumentStamp({
+    required this.label,
+    required this.scale,
+    required this.compact,
+  });
+
+  final String label;
+  final double scale;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = _styleFor(label);
+    final boundedScale = scale.clamp(0.75, 1.35).toDouble();
+    final fontSize = (compact ? 18.0 : 24.0) * boundedScale;
+    return Transform.rotate(
+      angle: -0.14,
+      child: Opacity(
+        opacity: 0.86,
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: (compact ? 16 : 22) * boundedScale,
+            vertical: (compact ? 7 : 10) * boundedScale,
+          ),
+          decoration: BoxDecoration(
+            color: style.background,
+            border: Border.all(color: style.border, width: compact ? 2 : 3),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            label.toUpperCase(),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: style.text,
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0,
+                ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  _StampColors _styleFor(String label) {
+    final normalized = label.toUpperCase();
+    if (normalized.contains('PAID') ||
+        normalized.contains('RECEIVED') ||
+        normalized.contains('APPROVED') ||
+        normalized.contains('THANK')) {
+      return _StampColors(
+        text: const Color(0xFF067647),
+        border: const Color(0xFF079455),
+        background: const Color(0xFFE8FFF4).withValues(alpha: 0.72),
+      );
+    }
+    if (normalized.contains('PENDING') || normalized.contains('DRAFT')) {
+      return _StampColors(
+        text: const Color(0xFF9A5B00),
+        border: const Color(0xFFD97706),
+        background: const Color(0xFFFFF6DB).withValues(alpha: 0.78),
+      );
+    }
+    if (normalized.contains('OVERDUE') || normalized.contains('CANCEL')) {
+      return _StampColors(
+        text: const Color(0xFFB42318),
+        border: const Color(0xFFE11D48),
+        background: const Color(0xFFFFE9EE).withValues(alpha: 0.78),
+      );
+    }
+    return _StampColors(
+      text: AppColors.deepEmerald,
+      border: AppColors.emerald,
+      background: Colors.white.withValues(alpha: 0.76),
+    );
+  }
+}
+
+class _StampColors {
+  const _StampColors({
+    required this.text,
+    required this.border,
+    required this.background,
+  });
+
+  final Color text;
+  final Color border;
+  final Color background;
 }
 
 class _WatermarkLayer extends StatelessWidget {
