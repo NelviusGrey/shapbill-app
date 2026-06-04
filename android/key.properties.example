@@ -1,0 +1,4 @@
+storePassword=replace-with-strong-store-password
+keyPassword=replace-with-strong-key-password
+keyAlias=shapbill
+storeFile=keystore/shapbill-release.jks
