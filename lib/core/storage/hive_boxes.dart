@@ -6,4 +6,12 @@ class HiveBoxes {
   static const settings = 'settings_box';
   static const aiChat = 'ai_chat_box';
   static const supportChat = 'support_chat_box';
+
+  static const all = [
+    documents,
+    profile,
+    settings,
+    aiChat,
+    supportChat,
+  ];
 }
