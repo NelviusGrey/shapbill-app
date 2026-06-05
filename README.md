@@ -38,6 +38,20 @@ flutter test
 flutter build apk --release
 ```
 
+## Build Windows Installer
+
+Build the Windows release, ZIP fallback, and setup installer:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build_windows_installer.ps1
+```
+
+For quick repackaging when `build\windows\x64\runner\Release` already exists:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build_windows_installer.ps1 -SkipFlutterBuild
+```
+
 ## Next integrations
 
 - Backend payment verification for Paystack or Flutterwave invoice links
